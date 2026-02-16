@@ -1,0 +1,27 @@
+CREATE TABLE IF NOT EXISTS users (
+  id VARCHAR(36) PRIMARY KEY,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  publicName VARCHAR(100) NOT NULL,
+  slug VARCHAR(100) NOT NULL UNIQUE,
+  bio TEXT,
+  avatarUrl VARCHAR(255),
+  createdAt DATETIME NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS pages (
+  id VARCHAR(36) PRIMARY KEY,
+  userId VARCHAR(36) NOT NULL UNIQUE,
+  createdAt DATETIME NOT NULL,
+  CONSTRAINT fk_pages_user FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS page_versions (
+  id VARCHAR(36) PRIMARY KEY,
+  pageId VARCHAR(36) NOT NULL,
+  type ENUM('draft', 'published') NOT NULL,
+  content JSON NOT NULL,
+  updatedAt DATETIME NOT NULL,
+  CONSTRAINT fk_versions_page FOREIGN KEY (pageId) REFERENCES pages(id) ON DELETE CASCADE,
+  CONSTRAINT uq_page_type UNIQUE (pageId, type)
+);
