@@ -10,7 +10,8 @@ const { updateDraftSchema } = require('./pages.schema');
 async function getMyDraft(req, res, next) {
   try {
     const content = await getDraftByUserId(req.user.id);
-    return res.status(200).json({ blocks: content });
+    res.set('Cache-Control', 'no-store');
+    return res.status(200).json(content);
   } catch (error) {
     return next(error);
   }
@@ -19,7 +20,7 @@ async function getMyDraft(req, res, next) {
 async function updateMyDraft(req, res, next) {
   try {
     const payload = updateDraftSchema.parse(req.body);
-    await updateDraftByUserId(req.user.id, payload.blocks);
+    await updateDraftByUserId(req.user.id, payload);
     return res.status(200).json({ message: 'Draft updated' });
   } catch (error) {
     if (error instanceof ZodError) {

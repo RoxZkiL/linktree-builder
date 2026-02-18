@@ -7,8 +7,17 @@ function nowSqlDate() {
   return new Date();
 }
 
+function buildEmptyPageContent() {
+  return {
+    publicName: null,
+    bio: null,
+    avatarUrl: null,
+    blocks: []
+  };
+}
+
 async function registerUser(input) {
-  const { email, password, publicName, slug, bio } = input;
+  const { email, name, password } = input;
 
   const connection = await db.getConnection();
 
@@ -22,25 +31,18 @@ async function registerUser(input) {
       throw err;
     }
 
-    const [slugRows] = await connection.query('SELECT id FROM users WHERE slug = ? LIMIT 1', [slug]);
-    if (slugRows.length > 0) {
-      const err = new Error('Slug is already in use');
-      err.statusCode = 409;
-      throw err;
-    }
-
     const userId = uuidv4();
     const pageId = uuidv4();
     const draftVersionId = uuidv4();
     const publishedVersionId = uuidv4();
     const createdAt = nowSqlDate();
     const passwordHash = await bcrypt.hash(password, 10);
-    const emptyBlocks = JSON.stringify([]);
+    const emptyContent = JSON.stringify(buildEmptyPageContent());
 
     await connection.query(
-      `INSERT INTO users (id, email, password, publicName, slug, bio, avatarUrl, createdAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [userId, email, passwordHash, publicName, slug, bio || '', null, createdAt]
+      `INSERT INTO users (id, email, name, passwordHash, publicName, slug, bio, avatarUrl, createdAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [userId, email, name, passwordHash, null, null, null, null, createdAt]
     );
 
     await connection.query(
@@ -51,7 +53,7 @@ async function registerUser(input) {
     await connection.query(
       `INSERT INTO page_versions (id, pageId, type, content, updatedAt)
        VALUES (?, ?, 'draft', ?, ?), (?, ?, 'published', ?, ?)`,
-      [draftVersionId, pageId, emptyBlocks, createdAt, publishedVersionId, pageId, emptyBlocks, createdAt]
+      [draftVersionId, pageId, emptyContent, createdAt, publishedVersionId, pageId, emptyContent, createdAt]
     );
 
     await connection.commit();
@@ -63,9 +65,10 @@ async function registerUser(input) {
       user: {
         id: userId,
         email,
-        publicName,
-        slug,
-        bio: bio || '',
+        name,
+        publicName: null,
+        slug: null,
+        bio: null,
         avatarUrl: null
       }
     };
@@ -81,7 +84,7 @@ async function loginUser(input) {
   const { email, password } = input;
 
   const [rows] = await db.query(
-    'SELECT id, email, password, publicName, slug, bio, avatarUrl FROM users WHERE email = ? LIMIT 1',
+    'SELECT id, email, passwordHash, publicName, slug, bio, avatarUrl FROM users WHERE email = ? LIMIT 1',
     [email]
   );
 
@@ -92,7 +95,7 @@ async function loginUser(input) {
   }
 
   const user = rows[0];
-  const passwordMatches = await bcrypt.compare(password, user.password);
+  const passwordMatches = await bcrypt.compare(password, user.passwordHash);
 
   if (!passwordMatches) {
     const err = new Error('Invalid email or password');

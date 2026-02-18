@@ -5,7 +5,11 @@ const { registerUser, loginUser } = require('./auth.service');
 async function register(req, res, next) {
   try {
     const payload = registerSchema.parse(req.body);
-    const result = await registerUser(payload);
+    const result = await registerUser({
+      email: payload.email,
+      name: payload.name,
+      password: payload.password
+    });
     return res.status(201).json(result);
   } catch (error) {
     if (error instanceof ZodError) {

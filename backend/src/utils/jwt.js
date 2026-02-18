@@ -1,15 +1,15 @@
-const jwt = require('jsonwebtoken');
+const jwt = require("jsonwebtoken");
 
 function getJwtSecret() {
   if (!process.env.JWT_SECRET) {
-    throw new Error('JWT_SECRET is not configured');
+    throw new Error("JWT_SECRET is not configured");
   }
   return process.env.JWT_SECRET;
 }
 
 function signToken(payload) {
   return jwt.sign(payload, getJwtSecret(), {
-    expiresIn: process.env.JWT_EXPIRES_IN || '7d'
+    expiresIn: process.env.JWT_EXPIRES_IN || "1d",
   });
 }
 
@@ -19,5 +19,5 @@ function verifyToken(token) {
 
 module.exports = {
   signToken,
-  verifyToken
+  verifyToken,
 };

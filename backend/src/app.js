@@ -8,6 +8,7 @@ const pagesRoutes = require('./modules/pages/pages.routes');
 const publicRoutes = require('./modules/public/public.routes');
 
 const app = express();
+app.set('etag', false);
 
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
